@@ -9,11 +9,10 @@ plugins {
 }
 
 val keyProps = Properties().apply {
-    rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    rootProject.file(System.getenv("DSH_PRIVACY_SIGNING") ?: "key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
-// Debug builds use the release key only when it is all there; they are never the build
-// that should stop over a half-filled key.properties.
+// Require a complete signing configuration for a release.
 // A password may be nothing but spaces; a path or an alias may not.
 val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProperty(it).isNullOrBlank() } &&
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
@@ -29,7 +28,7 @@ check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both 
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
-    else -> ""
+    else -> ".privacy"
 }
 // Static shortcuts name their target package literally; side/run
 // resources get a copy naming their own, and run builds also get a distinct
@@ -124,7 +123,7 @@ android {
         manifestPlaceholders["appLabel"] = when {
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
-            else -> "DSH Go"
+            else -> "DSH Go 隐私版"
         }
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26
@@ -213,13 +212,10 @@ android {
 
     buildTypes {
         debug {
-            // tooling/dev-run.sh installs debug over the release build on a phone, data
-            // kept: Android only allows that with the same key.
-            if (hasWholeReleaseKey) signingConfig = signingConfigs.getByName("release")
+            applicationIdSuffix = ".debug"
         }
         release {
-            // Use the release key when configured; local builds without key.properties fall back to debug.
-            signingConfig = signingConfigs.getByName(if (keyProps.isEmpty) "debug" else "release")
+            signingConfig = if (hasWholeReleaseKey) signingConfigs.getByName("release") else null
             // Ours on top of Flutter's: phone control's privileged process and
             // its TLS libraries are reached by class name (see the file).
             proguardFiles("proguard-rules.pro")
@@ -294,4 +290,14 @@ if (variantSuffix.isNotEmpty()) {
 // a fork per core starved the timing-sensitive concurrency tests on a 4-core runner.
 tasks.withType<Test>().configureEach {
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+}
+
+val verifyPrivacySigning = tasks.register("verifyPrivacySigning") {
+    val configured = hasWholeReleaseKey
+    doLast {
+        check(configured) { "Set DSH_PRIVACY_SIGNING to your private signing properties file." }
+    }
+}
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }.configureEach {
+    dependsOn(verifyPrivacySigning)
 }
