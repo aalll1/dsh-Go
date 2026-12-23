@@ -42,7 +42,7 @@ Uri? usageEndpointFrom(String text) {
 /// pointed at a test endpoint. Debug runs and tests stay out of the numbers
 /// (tests switch it on where they check it).
 abstract final class UsageBuild {
-  static bool active = kReleaseMode || usageEndpointFrom(_endpointOverride) != null;
+  static bool active = !Platform.isAndroid && (kReleaseMode || usageEndpointFrom(_endpointOverride) != null);
 }
 
 /// One POST; a seam so tests never touch the network.
@@ -56,6 +56,7 @@ class IoUsageHttp implements UsageHttp {
 
   @override
   Future<int> post(Uri url, String json, {Duration timeout = const Duration(seconds: 10)}) async {
+    if (Platform.isAndroid) throw const SocketException('Privacy build: usage reporting disabled');
     // A client per send: no connection, cookie or credential outlives it.
     final client = HttpClient()
       ..connectionTimeout = timeout

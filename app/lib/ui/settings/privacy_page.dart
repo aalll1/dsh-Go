@@ -4,6 +4,7 @@
 // read, also the way to clear them.
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,7 +54,13 @@ class PrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
-        const UsageStatsSection(),
+        if (Platform.isAndroid)
+          const ListTile(
+            title: Text('DSH Go · 隐私版'),
+            subtitle: Text('已关闭使用统计、日活和应用更新。本机内置引擎禁用额外会话日志上报。模型仍会收到任务所需内容，远程主机遵循其自身设置。'),
+          )
+        else
+          const UsageStatsSection(),
         if (!isDesktop)
           SettingsSection(
             title: l10n.phoneLocalOcrTitle,
@@ -67,7 +74,7 @@ class PrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
-        if (engine != null && engine.served(logNamespace))
+        if (!Platform.isAndroid && engine != null && engine.served(logNamespace))
           ...schemaFormGroups([
             SchemaFormSection(
               title: l10n.engineGeneralData,

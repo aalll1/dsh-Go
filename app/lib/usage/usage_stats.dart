@@ -8,6 +8,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -142,6 +143,10 @@ class UsageStatsController extends Notifier<UsageStatsState> {
 
   @override
   UsageStatsState build() {
+    if (Platform.isAndroid) {
+      _loaded = Future<void>.value();
+      return const UsageStatsState(loaded: true, enabled: false, noticed: true, v4Noticed: true);
+    }
     _loaded = _load();
     if (UsageBuild.active) _watch();
     return const UsageStatsState();
@@ -431,6 +436,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   /// once; Android's daily activity keeps going, carrying just the foreground
   /// flags (see [observesDaily]).
   Future<void> setEnabled(bool enabled) async {
+    if (Platform.isAndroid) return;
     await _loaded;
     if (!ref.mounted) return;
     final local = !enabled && _v4Platform && UsageBuild.active ? ref.read(localConnectionProvider).value?.client : null;

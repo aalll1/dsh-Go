@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show HttpOverrides, Platform;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'diagnostics/app_error_log.dart';
 import 'feel/feel.dart';
 import 'launch/launch_state.dart';
 import 'links/page_links.dart' show registerPageLink, tavernPageLink;
+import 'privacy_http.dart';
 import 'runtime/local_paths.dart';
 import 'state/agent_backend_state.dart' show AgentBackendChoiceController;
 import 'state/hosts_state.dart' show HostRef;
@@ -30,6 +32,7 @@ import 'ui/theme/theme.dart';
 Future<void> main([List<String> args = const []]) => runWithFrameProbe(() => _startApp(args));
 
 Future<void> _startApp([List<String> args = const []]) async {
+  if (Platform.isAndroid) HttpOverrides.global = PrivacyHttpOverrides();
   if (!frameProbeEnabled) SteadyFrameBinding();
   WidgetsFlutterBinding.ensureInitialized();
   appErrorCapture.install();

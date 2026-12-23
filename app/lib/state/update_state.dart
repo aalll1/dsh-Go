@@ -368,6 +368,15 @@ class AppUpdateController extends Notifier<AppUpdateState> {
 
   @override
   AppUpdateState build() {
+    if (Platform.isAndroid) {
+      _loading = Future<void>.value();
+      return AppUpdateState(
+        current: AppVersion.tryParse(AppInfo.version) ?? const AppVersion(0, 0, 0),
+        loaded: true,
+        installable: false,
+        autoCheck: false,
+      );
+    }
     ref.onDispose(() => _cancel?.cancel());
     // The Root plugin went away: back to the normal installer, unless an
     // install is under way or still being verified (its result is kept).
@@ -826,6 +835,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   }
 
   Future<void> setAutoCheck(bool value) async {
+    if (Platform.isAndroid) return;
     state = state.copyWith(autoCheck: value);
     await _prefs?.setBool(_autoKey, value);
   }
@@ -841,6 +851,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
   // ── Download ───────────────────────────────────────────────────────────────
 
   Future<void> startDownload() async {
+    if (Platform.isAndroid) return;
     if (_noticeOnly) return;
     await ready;
     final release = state.latest;
