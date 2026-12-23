@@ -43,6 +43,8 @@ def check_bundle(flavor):
     if not manifest_path.is_file():
         raise ValueError(f"missing runtime manifest: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not str(manifest.get("runtimeVersion", "")).startswith("privacy1-"):
+        raise ValueError("Rebuild the Android privacy runtime before packaging")
     if not isinstance(manifest, dict) or manifest.get("abi") != abi:
         raise ValueError(f"{manifest_path}: expected ABI {abi}")
     schema = manifest.get("schema", 1)
